@@ -17,10 +17,11 @@ internal sealed class EntityStoreReader(IEntityStoreSnapshot snapshot) : IEntity
 // generated write runs and its ids are read afterwards.
 internal sealed class EntityStoreWriter : IEntityWriter
 {
+    private readonly HashSet<EntityId> seen = [];
     private IEntityStoreUpdateSession? session;
 
     /// <summary>
-    /// Gets the ids written so far, which the result's data info carries.
+    /// Gets the distinct ids written so far, which the result's data info carries.
     /// </summary>
     public List<EntityId> Ids { get; } = [];
 
@@ -39,7 +40,13 @@ internal sealed class EntityStoreWriter : IEntityWriter
     {
         var id = new EntityId(typeName, key);
 
-        this.Ids.Add(id);
+        // A response can reach one entity along more than one path, but the data info publishes what changed,
+        // so the id is recorded once however many times the write reaches it.
+        if (this.seen.Add(id))
+        {
+            this.Ids.Add(id);
+        }
+
         this.UpdateSession().SetEntity(id, entity);
     }
 

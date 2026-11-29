@@ -136,9 +136,9 @@ internal sealed class DeclaredQueryCache
             }
 
             // An entity is identified by its key, so an operation that does not select the key cannot say which
-            // entity it read, and writing an arbitrary instance would invent one.
-            if (children.Count > 0
-                && this.model.EntityKeys.TryGetValue(childType, out var key)
+            // entity it read, and writing an arbitrary instance would invent one. A selection that reads only
+            // __typename has no children at all, and no key either, so it opts out for the same reason.
+            if (this.model.EntityKeys.TryGetValue(childType, out var key)
                 && !children.Any(x => x.Definition.Name.Value == key.FieldName))
             {
                 this.problems.Add(Diagnostic.Create(
