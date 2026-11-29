@@ -326,6 +326,52 @@ public class ClientGeneratorDiagnosticTests
             result.GeneratedTrees.Count(x => x.FilePath.Contains("DeclarationsValue.g.cs", StringComparison.Ordinal)));
     }
 
+    // A declaration written against the client types the generator emits, selecting an entity with its key so
+    // the cache is emitted too, so the emitted cache can be compiled.
+    private const string CachedQueryWithoutClientTypes = """
+        using System;
+        using System.Linq.Expressions;
+        using LinQL;
+        using LinQL.Description;
+
+        namespace Queries
+        {
+            public static class Declarations
+            {
+                [LinQLQuery("Filtering")]
+                public static readonly Expression<Func<Filtering.Query, object?>> Value =
+                    x => x.Hero.SelectAll();
+            }
+        }
+        """;
+
+    [Fact]
+    public void EmittedCacheCompiles()
+    {
+        // The cache is emitted as syntax nodes, and every test that reads it asserts the tree rather than a
+        // successful build. Compiling it beside the client it names covers what a tree cannot: that the
+        // emitted Write, its key reads and its object initializers all type-check.
+        var result = Run(
+            EntitySelectionSdl,
+            source: CachedQueryWithoutClientTypes,
+            extensions: "extend schema @key(fields: \"id\")");
+
+        Assert.Contains(
+            result.GeneratedTrees,
+            x => x.FilePath.EndsWith("DeclarationsValueCache.g.cs", StringComparison.Ordinal));
+
+        var compilation = CSharpCompilation.Create(
+            "Cached",
+            [
+                CSharpSyntaxTree.ParseText(CachedQueryWithoutClientTypes, cancellationToken: TestContext.Current.CancellationToken),
+                .. result.GeneratedTrees,
+            ],
+            References,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(x => x.Severity == DiagnosticSeverity.Error));
+    }
+
     private const string TypedParameterSource = """
         using System;
         using System.Linq.Expressions;
