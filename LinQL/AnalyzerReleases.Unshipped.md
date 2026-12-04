@@ -25,3 +25,4 @@ LINQLGEN17 | LinQLClientGenerator | Warning | DocumentWalker
 LINQLGEN18 | LinQLClientGenerator | Warning | DocumentWalker
 LINQLGEN19 | LinQLClientGenerator | Warning | ClientGenerator
 LINQLGEN20 | LinQLClientGenerator | Warning | ClientGenerator
+LINQLGEN21 | LinQLClientGenerator | Error | ClientGenerator

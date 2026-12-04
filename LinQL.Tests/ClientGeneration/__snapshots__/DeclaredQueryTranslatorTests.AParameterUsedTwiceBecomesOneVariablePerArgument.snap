@@ -1,4 +1,4 @@
-﻿query linql($var1: ID!, $var2: ID!) {
+﻿query Declared($var1: ID!, $var2: ID!) {
   __typename
   character(id: $var1) {
     __typename

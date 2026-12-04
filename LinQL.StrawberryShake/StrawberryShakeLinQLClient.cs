@@ -108,7 +108,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
             throw new NotSupportedException("Subscriptions must be consumed through Watch.");
         }
 
-        var operation = LinQLOperationRequest.Create(LinQLOperationRequest.DeclaredOperationName, query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
+        var operation = LinQLOperationRequest.Create(query.OperationName, query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
         var executor = this.CreateExecutor(query.Projection, query.Document, query.Cache);
 
         var result = await executor
@@ -133,7 +133,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
     {
         ObjectDisposedException.ThrowIf(this.disposed, this);
 
-        var operation = LinQLOperationRequest.Create(LinQLOperationRequest.DeclaredOperationName, query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
+        var operation = LinQLOperationRequest.Create(query.OperationName, query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
         var executor = this.CreateExecutor(query.Projection, query.Document, query.Cache);
 
         var results = executor.Watch(operation);

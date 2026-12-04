@@ -7,10 +7,6 @@ using LinQL.Expressions;
 // Builds Strawberry Shake OperationRequests from translated LinQL queries.
 internal static class LinQLOperationRequest
 {
-    // The name the generator declares a declared query's operation under. Its document is fixed at build time,
-    // so the request has to carry the name the document declares, not the configured one.
-    public const string DeclaredOperationName = LinQLOptions.DefaultOperationName;
-
     /// <summary>
     /// Creates an <see cref="OperationRequest"/> for a translated LinQL query.
     /// </summary>

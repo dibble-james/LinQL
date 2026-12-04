@@ -1,4 +1,4 @@
-﻿mutation linql {
+﻿mutation Declared {
   __typename
   rename(name: "a") {
     __typename

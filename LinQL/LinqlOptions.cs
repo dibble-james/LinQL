@@ -27,8 +27,8 @@ public class LinQLOptions
     /// <remarks>
     /// A server reports the operation name in its telemetry, so naming the operation after the call is what
     /// tells one LinQL query apart from another. It has to be a GraphQL name, which is checked when a query is
-    /// translated. A declared query keeps the name its document was generated with, because its id is the
-    /// document's.
+    /// translated. A declared query is named after its field instead, because its document is generated at build
+    /// time.
     /// </remarks>
     public string OperationName { get; set; } = DefaultOperationName;
 }

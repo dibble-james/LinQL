@@ -100,6 +100,7 @@ public class QueryTests
 
         var query = LinQLQuery<TestQuery, int>.Bind(
             "query linql { __typename number }",
+            "linql",
             RootOperationType.Query,
             Number);
 
@@ -125,6 +126,7 @@ public class QueryTests
 
         var query = LinQLQuery<TestQuery, int>.Bind(
             "query linql { __typename number }",
+            "linql",
             RootOperationType.Query,
             Number);
 
@@ -146,6 +148,7 @@ public class QueryTests
         // root alone and the argument the body passes through no longer reaches it.
         var query = LinQLQuery<TestQuery, TestObject>.Bind(
             "query linql($var1: String!) { __typename echoOperation(toEcho: $var1) { __typename echo } }",
+            "linql",
             RootOperationType.Query,
             Echo,
             ("var1", "hello"));
@@ -167,6 +170,7 @@ public class QueryTests
 
         var query = LinQLQuery<TestQuery, TestFilm>.Bind(
             "query linql($var1: ID!) { __typename film(id: $var1) { __typename title episode } }",
+            "linql",
             RootOperationType.Query,
             Film,
             ("var1", "1"));
@@ -292,6 +296,7 @@ public class QueryTests
 
     private static LinQLQuery<TestSubscription, int> DeclaredCounter() => LinQLQuery<TestSubscription, int>.Bind(
         "subscription linql { counter }",
+        "linql",
         RootOperationType.Subscription,
         Counter);
 
