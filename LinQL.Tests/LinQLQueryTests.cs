@@ -40,6 +40,18 @@ public class LinQLQueryTests
 
         value.Should().ContainKey("name").WhoseValue.Should().Be("widget");
     }
+
+    [Fact]
+    public void TheCompiledProjectionIsReused()
+    {
+        var query = LinQLQuery<DeclaredQueryRoot, string>.Bind(
+            "query linql { __typename name }",
+            RootOperationType.Query,
+            Name);
+
+        query.CompiledProjection.Should().BeSameAs(query.CompiledProjection);
+        query.CompiledProjection(new DeclaredQueryRoot { Name = "widget" }).Should().Be("widget");
+    }
 }
 
 /// <summary>

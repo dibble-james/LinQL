@@ -10,6 +10,9 @@
 
   <ItemGroup>
 
+    <!-- The benchmark project's runner; nothing ships with it. 0.14 is the last line that takes its Roslyn
+         transitively, so it does not force the generator's pin below to move. -->
+    <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
     <PackageVersion Include="FastExpressionCompiler" Version="4.1.0" />
     <!-- 8.x and later are only free for non-commercial use; 7.x is the last
          Apache-2.0 line, so this is a hard ceiling until a licence is bought. -->

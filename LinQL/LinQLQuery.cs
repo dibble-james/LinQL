@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using FastExpressionCompiler;
 using LinQL.Caching;
 using LinQL.Description;
 using LinQL.Filters;
@@ -33,6 +34,8 @@ public sealed class LinQLQuery<TRoot, TData>(
     IReadOnlyDictionary<string, object?> variables)
     where TRoot : RootType<TRoot>
 {
+    private readonly Lazy<Func<TRoot, TData>> compiledProjection = new(() => projection.CompileFast());
+
     /// <summary>
     /// Gets the document to send, which does not depend on the values.
     /// </summary>
@@ -56,6 +59,15 @@ public sealed class LinQLQuery<TRoot, TData>(
     /// Gets the declaration's expression, which a response is projected through.
     /// </summary>
     public Expression<Func<TRoot, TData>> Projection { get; } = projection;
+
+    /// <summary>
+    /// Gets the projection as the delegate a response is read through, compiled once.
+    /// </summary>
+    /// <remarks>
+    /// Compiling an expression tree costs more than running it, and a declared query's projection is the same
+    /// one on every execution, so the delegate is compiled on first use and reused.
+    /// </remarks>
+    public Func<TRoot, TData> CompiledProjection => this.compiledProjection.Value;
 
     /// <summary>
     /// Gets the value of each variable the document declares, by the name it uses.

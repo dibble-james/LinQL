@@ -73,7 +73,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
         }
 
         var operation = LinQLOperationRequest.Create(expression.RootOperation.Type, translated.Query, expression.Variables);
-        var executor = this.CreateExecutor(expression.OriginalQuery, translated.Query);
+        var executor = this.CreateExecutor(expression.OriginalQuery.CompileFast(), translated.Query);
 
         var result = await executor
             .ExecuteAsync(operation, cancellationToken)
@@ -109,7 +109,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
         }
 
         var operation = LinQLOperationRequest.Create(query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
-        var executor = this.CreateExecutor(query.Projection, query.Document, query.Cache);
+        var executor = this.CreateExecutor(query.CompiledProjection, query.Document, query.Cache);
 
         var result = await executor
             .ExecuteAsync(operation, cancellationToken)
@@ -134,7 +134,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
         ObjectDisposedException.ThrowIf(this.disposed, this);
 
         var operation = LinQLOperationRequest.Create(query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
-        var executor = this.CreateExecutor(query.Projection, query.Document, query.Cache);
+        var executor = this.CreateExecutor(query.CompiledProjection, query.Document, query.Cache);
 
         var results = executor.Watch(operation);
         var mapped = new MappedObservable<IOperationResult<LinQLResult<TData>>, LinQLResult<TData>>(
@@ -164,7 +164,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
         var translated = request.ToRequest(this.options.LinQL);
         var expression = translated.Expression;
         var operation = LinQLOperationRequest.Create(expression.RootOperation.Type, translated.Query, expression.Variables);
-        var executor = this.CreateExecutor(expression.OriginalQuery, translated.Query);
+        var executor = this.CreateExecutor(expression.OriginalQuery.CompileFast(), translated.Query);
 
         var results = executor.Watch(operation);
         var mapped = new MappedObservable<IOperationResult<LinQLResult<TData>>, LinQLResult<TData>>(
@@ -241,20 +241,16 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
         => this.options.PersistedOperations ? query.Id : null;
 
     private OperationExecutor<JsonDocument, LinQLResult<TData>> CreateExecutor<TRoot, TData>(
-        Expression<Func<TRoot, TData>> projection,
+        Func<TRoot, TData> projection,
         string query,
         LinQLOperationCache<TRoot>? cache = null)
         where TRoot : RootType<TRoot>
-    {
-        var compiled = projection.CompileFast();
-
-        return new(
+        => new(
             this.connection,
-            () => new LinQLResultBuilder<TRoot, TData>(compiled, this.options.Serializer, query, cache, this.entityStore),
+            () => new LinQLResultBuilder<TRoot, TData>(projection, this.options.Serializer, query, cache, this.entityStore),
             static () => new JsonResultPatcher(),
             this.operationStore,
             this.options.Strategy);
-    }
 
     private sealed class TrackedObservable<T>(IObservable<T> source, Func<IDisposable, IDisposable> track) : IObservable<T>
     {

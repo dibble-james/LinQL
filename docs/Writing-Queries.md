@@ -641,6 +641,5 @@ public static class PersistedQueries
 - Fields that both a projection and an `Includes` select are not de-duplicated. GraphQL merges them, so the
   document is valid, just redundant.
 - A `Select`, `SelectAll` or `Includes` argument must be a lambda; there is no inline-value form to translate.
-- A declared query's projection is compiled per call, exactly as a runtime expression's is.
 - A filter argument the schema declares as a list is not translated, because a filter is one value: the pass
   reports it rather than guessing which entry a lambda sets.
