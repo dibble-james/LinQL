@@ -225,6 +225,25 @@ public class ClientGeneratorDiagnosticTests
         => Snapshot.Match(DeclaredQueryTree("x.Hero.Select(h => new { h.Name })"));
 
     [Fact]
+    public void DeclaredQueryDocumentIsNamedAfterItsField()
+        => Assert.Contains(
+            "public const string Document = \"query Value {",
+            DeclaredQueryTree("x.Hero.Select(h => new { h.Name })"),
+            StringComparison.Ordinal);
+
+    [Fact]
+    public void DeclaredQueryNameThatIsNotAGraphQLNameIsReported()
+    {
+        // 'é' is a C# identifier character but not a GraphQL name character, so the operation this would name
+        // could not be written into a document.
+        var diagnostic = Assert.Single(
+            Generate(PlainSdl, source: DeclaredQuerySource("Filtering", field: "Hero\u00e9")),
+            x => x.Id == "LINQLGEN21");
+
+        Assert.Contains("'Hero\u00e9'", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DeclaredQueryArgumentsBecomeVariables()
         => Snapshot.Match(DeclaredQueryTree("x.ExecuteCharacter(id).Select(c => new { c.Name })", "id"));
 
@@ -754,7 +773,8 @@ public class ClientGeneratorDiagnosticTests
         string body = "null",
         string? values = null,
         string heroType = "string",
-        string extraTypes = "")
+        string extraTypes = "",
+        string field = "Value")
     {
         var parameters = values is null ? "x" : $"(x, {values})";
         var valueTypes = values is null ? string.Empty : string.Concat(Enumerable.Repeat(", object?", values.Split(',').Length));
@@ -783,7 +803,7 @@ public class ClientGeneratorDiagnosticTests
                 public static class Declarations
                 {
                     [LinQLQuery("{{clientNamespace}}")]
-                    public static readonly Expression<System.Func<Filtering.{{rootType}}{{valueTypes}}, object?>> Value = {{parameters}} => {{body}};
+                    public static readonly Expression<System.Func<Filtering.{{rootType}}{{valueTypes}}, object?>> {{field}} = {{parameters}} => {{body}};
                 }
             }
             """;

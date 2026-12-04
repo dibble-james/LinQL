@@ -40,6 +40,22 @@ public class LinQLQueryTests
 
         value.Should().ContainKey("name").WhoseValue.Should().Be("widget");
     }
+
+    [Fact]
+    public void TheOperationNameIsTheOneTheDocumentDeclares()
+    {
+        // Strawberry Shake finds the operation in the document by this name, so a query has to carry the name its
+        // document declares rather than a name of its own.
+        LinQLQuery<DeclaredQueryRoot, string>.Bind(
+            "query FilmById($var1: ID!) { __typename character(id: $var1) { __typename name } }",
+            RootOperationType.Query,
+            Name).OperationName.Should().Be("FilmById");
+
+        LinQLQuery<DeclaredQueryRoot, string>.Bind(
+            "mutation Rename { __typename name }",
+            RootOperationType.Mutation,
+            Name).OperationName.Should().Be("Rename");
+    }
 }
 
 /// <summary>

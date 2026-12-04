@@ -11,6 +11,10 @@ using Xunit;
 
 public class DeclaredQueryTranslatorTests
 {
+    // The name the translator gives the operation here: what the generator passes is the declaration's field
+    // name, which these tests do not have.
+    private const string OperationName = "Declared";
+
     private const string Sdl = """
         schema {
           query: Query
@@ -531,6 +535,7 @@ public class DeclaredQueryTranslatorTests
             lambda,
             ClientGenerator.CreateModel(sdl, "Filtering", LinQLTypesAs.Class),
             rootType,
+            OperationName,
             DeclaredValues.ReadAll(lambda, semantics));
 
         return new(translation.Document?.ToString(), translation.Problems);

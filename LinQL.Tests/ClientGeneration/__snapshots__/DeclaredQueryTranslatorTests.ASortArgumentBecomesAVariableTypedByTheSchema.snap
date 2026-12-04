@@ -1,4 +1,4 @@
-﻿query linql($var1: [ProductSortInput!]) {
+﻿query Declared($var1: [ProductSortInput!]) {
   __typename
   products(order: $var1) {
     __typename

@@ -1,4 +1,4 @@
-﻿subscription linql {
+﻿subscription Declared {
   renamed {
     __typename
     name

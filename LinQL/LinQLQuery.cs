@@ -48,6 +48,16 @@ public sealed class LinQLQuery<TRoot, TData>(
     public string Id { get; } = id;
 
     /// <summary>
+    /// Gets the name the document declares the operation under.
+    /// </summary>
+    /// <remarks>
+    /// Strawberry Shake finds the operation in the document by this name, so a query has to carry the name its
+    /// document declares. A declared query is named after its field; a translated expression is named by
+    /// <see cref="LinQLOptions.OperationName"/>.
+    /// </remarks>
+    public string OperationName { get; } = OperationNameOf(document);
+
+    /// <summary>
     /// Gets the operation the document is.
     /// </summary>
     public RootOperationType OperationType { get; } = operationType;
@@ -159,6 +169,30 @@ public sealed class LinQLQuery<TRoot, TData>(
         LambdaExpression projection,
         (string Variable, object? Value) value)
         => Bind(document, operationType, projection, [value]);
+
+    // Reads the name out of the document's opening, which is the operation type and then the name: '<query|mutation|
+    // subscription> <name>'. Nothing else in a document LinQL builds precedes it, and a document without a name
+    // has none for the server to resolve either.
+    private static string OperationNameOf(string document)
+    {
+        var index = document.IndexOf(' ');
+
+        while (index >= 0 && index < document.Length && char.IsWhiteSpace(document[index]))
+        {
+            index++;
+        }
+
+        var end = index;
+
+        while (end >= 0 && end < document.Length && !char.IsWhiteSpace(document[end]) && document[end] != '(' && document[end] != '{')
+        {
+            end++;
+        }
+
+        return index >= 0 && end > index
+            ? document.Substring(index, end - index)
+            : LinQLOptions.DefaultOperationName;
+    }
 
     // Reduces a declared query's expression to the projection a response is read through.
     //

@@ -1,4 +1,4 @@
-﻿query linql {
+﻿query Declared {
   __typename
   characters(ids: ["1", "2"]) {
     __typename

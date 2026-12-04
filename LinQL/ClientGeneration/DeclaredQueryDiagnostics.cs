@@ -87,6 +87,17 @@ internal static class DeclaredQueryDiagnostics
         isEnabledByDefault: true);
 
     /// <summary>
+    /// The declaration's name is not one a GraphQL document can carry as an operation's name.
+    /// </summary>
+    public static readonly DiagnosticDescriptor NotAGraphQLName = new(
+        id: "LINQLGEN21",
+        title: "Declared query's name is not a GraphQL name",
+        messageFormat: "'{0}' names the operation its document declares, but a GraphQL name is a letter or an underscore followed by letters, digits and underscores. Rename the field so the document can carry its name.",
+        category: "LinQLClientGenerator",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>
     /// The declaration is not a static expression field.
     /// </summary>
     public static readonly DiagnosticDescriptor NotAnExpression = new(

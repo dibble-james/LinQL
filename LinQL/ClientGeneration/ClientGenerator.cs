@@ -240,7 +240,16 @@ public class ClientGenerator : IIncrementalGenerator
                 models[query.ClientNamespace] = model;
             }
 
-            var translation = DeclaredQueryTranslator.Translate(query.Body, model, rootType, query.Values);
+            // The document is named after the declaration, so a server's telemetry names the operation rather
+            // than reporting every LinQL call as the same name. The name has to be one a document can carry,
+            // which a C# identifier is not always.
+            if (!SchemaNames.IsGraphQLName(query.FieldName))
+            {
+                output.ReportDiagnostic(Diagnostic.Create(DeclaredQueryDiagnostics.NotAGraphQLName, query.Location, query.FieldName));
+                continue;
+            }
+
+            var translation = DeclaredQueryTranslator.Translate(query.Body, model, rootType, query.FieldName, query.Values);
 
             foreach (var problem in translation.Problems)
             {
