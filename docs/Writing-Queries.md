@@ -436,6 +436,10 @@ The binder keeps the lambda's parameters and their declared types, so a call rea
 var title = await client.SendAsync(QueriesFilmTitleById.FilmTitleById("1"));
 ```
 
+The expression the binder passes to `Bind` is the declaring field, so a declaration is one expression instance
+however often its binder runs: the projection is reduced and compiled once, and every call reuses that delegate
+rather than compiling its own.
+
 A declaration with any diagnostic produces no document and no binder. Emitting the part that could be
 translated would build a query that silently differs from the code it was generated from, which is worse than
 a build failure.

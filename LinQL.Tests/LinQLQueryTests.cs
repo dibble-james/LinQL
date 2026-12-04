@@ -52,6 +52,26 @@ public class LinQLQueryTests
         query.CompiledProjection.Should().BeSameAs(query.CompiledProjection);
         query.CompiledProjection(new DeclaredQueryRoot { Name = "widget" }).Should().Be("widget");
     }
+
+    [Fact]
+    public void TheCompiledProjectionIsSharedByEveryBindingOfADeclaration()
+    {
+        // A binder builds a new query per call and hands over the declaring field, so the delegate has to hang
+        // off the declaration rather than the query, or every call would compile its own.
+        var first = LinQLQuery<DeclaredQueryRoot, string>.Bind(
+            "query linql { __typename name }",
+            RootOperationType.Query,
+            Name);
+
+        var second = LinQLQuery<DeclaredQueryRoot, string>.Bind(
+            "query linql { __typename name }",
+            RootOperationType.Query,
+            Name);
+
+        first.Should().NotBeSameAs(second);
+        first.Projection.Should().BeSameAs(second.Projection);
+        first.CompiledProjection.Should().BeSameAs(second.CompiledProjection);
+    }
 }
 
 /// <summary>

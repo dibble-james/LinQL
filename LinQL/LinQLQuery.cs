@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using FastExpressionCompiler;
 using LinQL.Caching;
 using LinQL.Description;
@@ -22,8 +23,8 @@ using LinQL.Filters;
 /// <param name="variables">The value of each variable the document declares, by the name it uses.</param>
 /// <remarks>
 /// The document does not depend on the values, so it is generated once; the values are bound to the variables the
-/// document declares, and the projection is the declaration's own expression, which the adapter running the query
-/// compiles. A generated binder returns this, so the call site is
+/// document declares, and the projection is the declaration's own expression, which is compiled once per
+/// declaration however often the query is bound. A generated binder returns this, so the call site is
 /// <c>client.SendAsync(Queries.FilmById("1"))</c>.
 /// </remarks>
 public sealed class LinQLQuery<TRoot, TData>(
@@ -34,7 +35,11 @@ public sealed class LinQLQuery<TRoot, TData>(
     IReadOnlyDictionary<string, object?> variables)
     where TRoot : RootType<TRoot>
 {
-    private readonly Lazy<Func<TRoot, TData>> compiledProjection = new(() => projection.CompileFast());
+    // A binder builds a new query for every call but hands over the same declaration, so the projection and the
+    // delegate compiled from it belong to the declaration's expression rather than to the query instance. Both
+    // tables are weak, so a declaration that is no longer reachable does not keep its delegate alive.
+    private static readonly ConditionalWeakTable<LambdaExpression, Expression<Func<TRoot, TData>>> Projections = new();
+    private static readonly ConditionalWeakTable<Expression<Func<TRoot, TData>>, Func<TRoot, TData>> CompiledProjections = new();
 
     /// <summary>
     /// Gets the document to send, which does not depend on the values.
@@ -61,13 +66,13 @@ public sealed class LinQLQuery<TRoot, TData>(
     public Expression<Func<TRoot, TData>> Projection { get; } = projection;
 
     /// <summary>
-    /// Gets the projection as the delegate a response is read through, compiled once.
+    /// Gets the projection as the delegate a response is read through.
     /// </summary>
     /// <remarks>
-    /// Compiling an expression tree costs more than running it, and a declared query's projection is the same
-    /// one on every execution, so the delegate is compiled on first use and reused.
+    /// Compiling an expression tree costs more than running it, so the delegate is compiled once per projection
+    /// expression and reused. Every call of a generated binder passes the declaring field, so they share one.
     /// </remarks>
-    public Func<TRoot, TData> CompiledProjection => this.compiledProjection.Value;
+    public Func<TRoot, TData> CompiledProjection => CompiledProjections.GetValue(this.Projection, static x => x.CompileFast());
 
     /// <summary>
     /// Gets the value of each variable the document declares, by the name it uses.
@@ -180,6 +185,10 @@ public sealed class LinQLQuery<TRoot, TData>(
     //
     // Returns the projection, which takes only the root.
     private static Expression<Func<TRoot, TData>> Project(LambdaExpression declaration)
+        => Projections.GetValue(declaration, static x => Reduce(x));
+
+    // Reduces the declaration's body to the projection a response is read through, which takes only the root.
+    private static Expression<Func<TRoot, TData>> Reduce(LambdaExpression declaration)
     {
         var values = new HashSet<ParameterExpression>(declaration.Parameters.Skip(1));
 
