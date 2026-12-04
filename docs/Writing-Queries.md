@@ -436,6 +436,10 @@ The binder keeps the lambda's parameters and their declared types, so a call rea
 var title = await client.SendAsync(QueriesFilmTitleById.FilmTitleById("1"));
 ```
 
+The expression the binder passes to `Bind` is the declaring field, so a declaration is one expression instance
+however often its binder runs: the projection is reduced and compiled once, and every call reuses that delegate
+rather than compiling its own.
+
 A declaration with any diagnostic produces no document and no binder. Emitting the part that could be
 translated would build a query that silently differs from the code it was generated from, which is worse than
 a build failure.
@@ -641,6 +645,5 @@ public static class PersistedQueries
 - Fields that both a projection and an `Includes` select are not de-duplicated. GraphQL merges them, so the
   document is valid, just redundant.
 - A `Select`, `SelectAll` or `Includes` argument must be a lambda; there is no inline-value form to translate.
-- A declared query's projection is compiled per call, exactly as a runtime expression's is.
 - A filter argument the schema declares as a list is not translated, because a filter is one value: the pass
   reports it rather than guessing which entry a lambda sets.

@@ -82,7 +82,7 @@ public static class GraphQLClientExtensions
             return new LinQLQueryResponse<TData>(query.Document) { Data = default!, Errors = response.Errors, Extensions = response.Extensions };
         }
 
-        var selector = query.Projection.CompileFast();
+        var selector = query.CompiledProjection;
 
         return new LinQLQueryResponse<TData>(query.Document)
         {
@@ -115,7 +115,7 @@ public static class GraphQLClientExtensions
             _ => throw new NotSupportedException($"Can't Subscribe to a {query.OperationType}"),
         };
 
-        var selector = query.Projection.CompileFast();
+        var selector = query.CompiledProjection;
 
         return subscription.Select(response => new LinQLQueryResponse<TData>(query.Document)
         {
