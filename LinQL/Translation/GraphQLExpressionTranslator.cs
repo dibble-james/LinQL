@@ -12,8 +12,6 @@ using LinQL.Expressions;
 /// </summary>
 public static class GraphQLExpressionTranslator
 {
-    private static readonly Regex OperationNamePattern = new("^[_A-Za-z][_0-9A-Za-z]*$", RegexOptions.Compiled);
-
     /// <summary>
     /// Extract a <see cref="LinqQLRequest{TRoot, TData}"/> from the given <paramref name="expression"/>.
     /// </summary>
@@ -38,7 +36,7 @@ public static class GraphQLExpressionTranslator
     {
         // The name is written straight into the document, so one that is not a GraphQL name would produce a
         // document every server rejects, at a point far from the configuration that caused it.
-        if (operationName is null || !OperationNamePattern.IsMatch(operationName))
+        if (!GraphQLName.IsValid(operationName))
         {
             throw new ArgumentException($"'{operationName}' is not a GraphQL name, so it cannot name an operation.", nameof(operationName));
         }

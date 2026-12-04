@@ -49,38 +49,6 @@ internal static class SchemaNames
     public static string ExecuteName(string field) => "Execute" + FieldName(field);
 
     /// <summary>
-    /// Gets whether a name is one a GraphQL document can carry.
-    /// </summary>
-    /// <param name="name">The name.</param>
-    /// <returns><see langword="true"/> when the name is a letter or an underscore followed by letters, digits or underscores.</returns>
-    /// <remarks>
-    /// A C# identifier can hold characters a GraphQL name cannot, so a name taken from one has to be checked
-    /// before it is written into a document rather than passed through.
-    /// </remarks>
-    public static bool IsGraphQLName(string name)
-    {
-        if (name.Length == 0 || !IsNameCharacter(name[0], first: true))
-        {
-            return false;
-        }
-
-        for (var index = 1; index < name.Length; index++)
-        {
-            if (!IsNameCharacter(name[index], first: false))
-            {
-                return false;
-            }
-        }
-
-        return true;
-
-        static bool IsNameCharacter(char character, bool first)
-            => character is '_' || (character >= 'A' && character <= 'Z')
-            || (character >= 'a' && character <= 'z')
-            || (!first && character >= '0' && character <= '9');
-    }
-
-    /// <summary>
     /// Gets the identifier for a GraphQL name, escaping it when it is a C# keyword.
     /// </summary>
     /// <param name="name">The GraphQL name.</param>

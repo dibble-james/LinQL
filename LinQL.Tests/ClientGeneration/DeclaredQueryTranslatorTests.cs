@@ -11,8 +11,7 @@ using Xunit;
 
 public class DeclaredQueryTranslatorTests
 {
-    // The name the translator gives the operation here: what the generator passes is the declaration's field
-    // name, which these tests do not have.
+    // The generator passes the declaration's field name; these fixtures have none, so they name the operation.
     private const string OperationName = "Declared";
 
     private const string Sdl = """

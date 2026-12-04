@@ -28,9 +28,9 @@ query GetNumber {
 }
 ```
 The name has to be a GraphQL name; anything else is rejected with `ArgumentException` when the query is
-translated. It applies to expressions translated when the query is sent. A declared query is named after the field
-it is declared as instead, because its document is generated at build time: `Queries.FilmTitleById` sends
-`query FilmTitleById(…)` whatever the options say, and a field whose name is not a GraphQL name is `LINQLGEN21`.
+translated. It applies to expressions translated when the query is sent. A declared query is named after its field
+instead, because its document is generated at build time: `Queries.FilmTitleById` sends `query FilmTitleById(…)`
+whatever the options say, and a field whose name is not a GraphQL name is `LINQLGEN21`.
 
 ### Field selection
 By default, if an expression terminates on a type, it will get all the scalar fields
@@ -600,8 +600,7 @@ reporting that a projection has to be an expression taking the field's type.
 | `LINQLGEN21` | the field's name is not a GraphQL name, so the document cannot be named after it |
 
 All are errors on the declaration. 08–11 are the translator's rules and match the runtime path's behaviour;
-12–15 and 21 happen before translation, when the declaration is matched to a schema, its name is read, and its
-source is read.
+12–15 and 21 happen before translation, when the declaration is matched to its schema and its source is read.
 
 The document is generated from the lambda's *source*, which is why `15` exists: a field built by a method —
 `= Build()` — cannot be translated, and reporting that is better than emitting nothing and leaving the call

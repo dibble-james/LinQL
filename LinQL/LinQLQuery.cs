@@ -23,8 +23,7 @@ using LinQL.Filters;
 /// <remarks>
 /// The document does not depend on the values, so it is generated once; the values are bound to the variables the
 /// document declares, and the projection is the declaration's own expression, which the adapter running the query
-/// compiles. A generated binder returns this from the constants it emitted, so the call site is
-/// <c>client.SendAsync(Queries.FilmById("1"))</c> and the name the request carries is the document's by construction.
+/// compiles. A generated binder returns this, so the call site is <c>client.SendAsync(Queries.FilmById("1"))</c>.
 /// </remarks>
 public sealed class LinQLQuery<TRoot, TData>(
     string document,
@@ -54,8 +53,7 @@ public sealed class LinQLQuery<TRoot, TData>(
     /// </summary>
     /// <remarks>
     /// Strawberry Shake finds the operation in the document by this name, so a query carries the name its document
-    /// declares rather than a name of its own. A declared query's binder passes the name the generator emitted
-    /// beside the document; a translated expression's is <see cref="LinQLOptions.OperationName"/>.
+    /// declares rather than a name of its own: a declared query's binder passes the name the generator emitted.
     /// </remarks>
     public string OperationName { get; } = operationName;
 

@@ -34,9 +34,8 @@ using Xunit;
 /// </remarks>
 public class DeclaredQueryConformanceTests
 {
-    // The name both paths are given here: the generator names a declared query after the field it is declared
-    // as, so the runtime translator is told the same name and the whole document is compared rather than
-    // everything but its name.
+    // A declared query is named after its field, so the runtime path is given the same name and the whole
+    // document is compared rather than everything but its name.
     private const string OperationName = "Declared";
 
     // The schema both paths are written against.

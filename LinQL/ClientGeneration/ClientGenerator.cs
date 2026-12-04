@@ -240,10 +240,9 @@ public class ClientGenerator : IIncrementalGenerator
                 models[query.ClientNamespace] = model;
             }
 
-            // The document is named after the declaration, so a server's telemetry names the operation rather
-            // than reporting every LinQL call as the same name. The name has to be one a document can carry,
-            // which a C# identifier is not always.
-            if (!SchemaNames.IsGraphQLName(query.FieldName))
+            // The document is named after the declaration, so a server's telemetry names the operation. A C#
+            // identifier is not always a name a document can carry, so it is checked before it is written.
+            if (!GraphQLName.IsValid(query.FieldName))
             {
                 output.ReportDiagnostic(Diagnostic.Create(DeclaredQueryDiagnostics.NotAGraphQLName, query.Location, query.FieldName));
                 continue;
@@ -319,20 +318,19 @@ public class ClientGenerator : IIncrementalGenerator
                             .WithInitializer(EqualsValueClause(ParseExpression(SymbolDisplay.FormatLiteral(text, quote: true))))))
             .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ConstKeyword));
 
-        var idField = FieldDeclaration(
-                VariableDeclaration(PredefinedType(Token(SyntaxKind.StringKeyword)))
-                    .AddVariables(
-                        VariableDeclarator(Identifier("DocumentId"))
-                            .WithInitializer(EqualsValueClause(ParseExpression(SymbolDisplay.FormatLiteral(id, quote: true))))))
-            .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ConstKeyword));
-
-        // The name the document declares, emitted beside it so the request carries the same name by construction
-        // rather than reading it back out of the document at run time.
+        // The name the document declares, emitted beside it so the binder passes the name the document carries.
         var operationNameField = FieldDeclaration(
                 VariableDeclaration(PredefinedType(Token(SyntaxKind.StringKeyword)))
                     .AddVariables(
                         VariableDeclarator(Identifier("OperationName"))
                             .WithInitializer(EqualsValueClause(ParseExpression(SymbolDisplay.FormatLiteral(query.FieldName, quote: true))))))
+            .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ConstKeyword));
+
+        var idField = FieldDeclaration(
+                VariableDeclaration(PredefinedType(Token(SyntaxKind.StringKeyword)))
+                    .AddVariables(
+                        VariableDeclarator(Identifier("DocumentId"))
+                            .WithInitializer(EqualsValueClause(ParseExpression(SymbolDisplay.FormatLiteral(id, quote: true))))))
             .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ConstKeyword));
 
         var resultType = Qualify(query.ResultType!, model, query.ClientNamespace);
@@ -346,7 +344,7 @@ public class ClientGenerator : IIncrementalGenerator
 
         var members = ClassDeclaration(Identifier(name))
             .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.StaticKeyword))
-            .AddMembers(documentField, idField, operationNameField, binder);
+            .AddMembers(documentField, operationNameField, idField, binder);
 
         MemberDeclarationSyntax emitted = query.Namespace is null
             ? members

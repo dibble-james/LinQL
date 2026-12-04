@@ -4,8 +4,8 @@ namespace Queries
     public static class DeclarationsValue
     {
         public const string Document = "query Value($var1: ID!) {\n  __typename\n  character(id: $var1) {\n    __typename\n    name\n  }\n}";
-        public const string DocumentId = "2bd4c72be95a83b08e15cc69230d0adbd01c41dc35e5811d3dea8d1486616879";
         public const string OperationName = "Value";
+        public const string DocumentId = "2bd4c72be95a83b08e15cc69230d0adbd01c41dc35e5811d3dea8d1486616879";
         public static global::LinQL.LinQLQuery<global::Filtering.Query, object?> Value(object? id) => global::LinQL.LinQLQuery<global::Filtering.Query, object?>.Bind(Document, OperationName, DocumentId, global::LinQL.Description.RootOperationType.Query, global::Queries.Declarations.Value, ("var1", (object? )id));
     }
 }
