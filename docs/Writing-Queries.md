@@ -443,13 +443,14 @@ It is applied to a field that is `static` and holds an `Expression<Func<TRoot, �
 #### What the generator emits
 
 A companion class in the declaration's namespace, named after the declaring type and field — `Queries` and
-`FilmTitleById` become `QueriesFilmTitleById` — holding the document as a constant and a binder named after
-the field:
+`FilmTitleById` become `QueriesFilmTitleById` — holding the document and the operation's name as constants, and
+a binder named after the field:
 
 ```csharp
 public static global::LinQL.LinQLQuery<global::StarWars.Types.Root, string?> FilmTitleById(string id)
     => global::LinQL.LinQLQuery<global::StarWars.Types.Root, string?>.Bind(
         Document,
+        OperationName,
         global::LinQL.Description.RootOperationType.Query,
         global::Queries.FilmTitleById,
         ("var1", (object?)id));
@@ -541,6 +542,7 @@ rebuilt when the query is sent, through `FilterValue`, rather than becoming vari
 public static global::LinQL.LinQLQuery<global::StarWars.Types.Root, Product[]> ExpensiveProducts(decimal min)
     => global::LinQL.LinQLQuery<…>.Bind(
         Document,
+        OperationName,
         global::LinQL.Description.RootOperationType.Query,
         global::Queries.ExpensiveProducts,
         ("var1", global::LinQL.Filters.FilterValue.Create()
@@ -637,6 +639,7 @@ The generator emits the id beside the document, and one registry for the project
 public static class QueriesFilmTitleById
 {
     public const string Document = "query FilmTitleById($var1: ID!) { … }";
+    public const string OperationName = "FilmTitleById";
     public const string DocumentId = "…";
 
     public static global::LinQL.LinQLQuery<…> FilmTitleById(string id) => …;

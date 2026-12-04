@@ -5,6 +5,7 @@ namespace Queries
     {
         public const string Document = "query Value {\n  __typename\n  character(id: \"1\") {\n    __typename\n    name\n  }\n}";
         public const string DocumentId = "b39d14e3437db8765b01d26b3a5258b9680fe086871e4844a24f1b0703c3a289";
-        public static global::LinQL.LinQLQuery<global::Filtering.Query, object?> Value() => global::LinQL.LinQLQuery<global::Filtering.Query, object?>.Bind(Document, DocumentId, global::LinQL.Description.RootOperationType.Query, global::Queries.Declarations.Value);
+        public const string OperationName = "Value";
+        public static global::LinQL.LinQLQuery<global::Filtering.Query, object?> Value() => global::LinQL.LinQLQuery<global::Filtering.Query, object?>.Bind(Document, OperationName, DocumentId, global::LinQL.Description.RootOperationType.Query, global::Queries.Declarations.Value);
     }
 }

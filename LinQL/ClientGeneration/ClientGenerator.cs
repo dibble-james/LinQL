@@ -326,6 +326,15 @@ public class ClientGenerator : IIncrementalGenerator
                             .WithInitializer(EqualsValueClause(ParseExpression(SymbolDisplay.FormatLiteral(id, quote: true))))))
             .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ConstKeyword));
 
+        // The name the document declares, emitted beside it so the request carries the same name by construction
+        // rather than reading it back out of the document at run time.
+        var operationNameField = FieldDeclaration(
+                VariableDeclaration(PredefinedType(Token(SyntaxKind.StringKeyword)))
+                    .AddVariables(
+                        VariableDeclarator(Identifier("OperationName"))
+                            .WithInitializer(EqualsValueClause(ParseExpression(SymbolDisplay.FormatLiteral(query.FieldName, quote: true))))))
+            .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ConstKeyword));
+
         var resultType = Qualify(query.ResultType!, model, query.ClientNamespace);
         var queryType = $"global::LinQL.LinQLQuery<global::{query.ClientNamespace}.{query.RootType}, {resultType}>";
 
@@ -337,7 +346,7 @@ public class ClientGenerator : IIncrementalGenerator
 
         var members = ClassDeclaration(Identifier(name))
             .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.StaticKeyword))
-            .AddMembers(documentField, idField, binder);
+            .AddMembers(documentField, idField, operationNameField, binder);
 
         MemberDeclarationSyntax emitted = query.Namespace is null
             ? members
@@ -464,6 +473,7 @@ public class ClientGenerator : IIncrementalGenerator
         List<ArgumentSyntax> arguments =
         [
             Argument(IdentifierName("Document")),
+            Argument(IdentifierName("OperationName")),
             Argument(IdentifierName("DocumentId")),
             Argument(ParseExpression($"global::LinQL.Description.RootOperationType.{translation.Operation}")),
             Argument(ParseExpression(Projection(query))),

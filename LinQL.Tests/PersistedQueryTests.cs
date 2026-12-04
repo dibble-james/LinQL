@@ -22,6 +22,7 @@ public class PersistedQueryTests
     {
         var query = LinQLQuery<DeclaredQueryRoot, string>.Bind(
             "query linql { __typename name }",
+            "linql",
             RootOperationType.Query,
             Name);
 
@@ -33,6 +34,7 @@ public class PersistedQueryTests
     {
         var query = LinQLQuery<DeclaredQueryRoot, string>.Bind(
             "query linql { __typename name }",
+            "linql",
             "generated-id",
             RootOperationType.Query,
             Name);

@@ -15,6 +15,7 @@ using LinQL.Filters;
 /// <typeparam name="TRoot">The root operation type the document queries.</typeparam>
 /// <typeparam name="TData">The projected result type.</typeparam>
 /// <param name="document">The document the generator emitted from the declaration.</param>
+/// <param name="operationName">The name the document declares the operation under.</param>
 /// <param name="id">The id the document is registered under as a persisted operation.</param>
 /// <param name="operationType">The operation the document is.</param>
 /// <param name="projection">The declaration's expression, which a response is projected through.</param>
@@ -22,11 +23,12 @@ using LinQL.Filters;
 /// <remarks>
 /// The document does not depend on the values, so it is generated once; the values are bound to the variables the
 /// document declares, and the projection is the declaration's own expression, which the adapter running the query
-/// compiles. A generated binder returns this, so the call site is
-/// <c>client.SendAsync(Queries.FilmById("1"))</c>.
+/// compiles. A generated binder returns this from the constants it emitted, so the call site is
+/// <c>client.SendAsync(Queries.FilmById("1"))</c> and the name the request carries is the document's by construction.
 /// </remarks>
 public sealed class LinQLQuery<TRoot, TData>(
     string document,
+    string operationName,
     string id,
     RootOperationType operationType,
     Expression<Func<TRoot, TData>> projection,
@@ -51,11 +53,11 @@ public sealed class LinQLQuery<TRoot, TData>(
     /// Gets the name the document declares the operation under.
     /// </summary>
     /// <remarks>
-    /// Strawberry Shake finds the operation in the document by this name, so a query has to carry the name its
-    /// document declares. A declared query is named after its field; a translated expression is named by
-    /// <see cref="LinQLOptions.OperationName"/>.
+    /// Strawberry Shake finds the operation in the document by this name, so a query carries the name its document
+    /// declares rather than a name of its own. A declared query's binder passes the name the generator emitted
+    /// beside the document; a translated expression's is <see cref="LinQLOptions.OperationName"/>.
     /// </remarks>
-    public string OperationName { get; } = OperationNameOf(document);
+    public string OperationName { get; } = operationName;
 
     /// <summary>
     /// Gets the operation the document is.
@@ -87,12 +89,13 @@ public sealed class LinQLQuery<TRoot, TData>(
     /// The generated binder calls this, so a hand-written query keeps the operation-level cache it always had.
     /// </remarks>
     public LinQLQuery<TRoot, TData> WithCache(LinQLOperationCache<TRoot> cache)
-        => new(this.Document, this.Id, this.OperationType, this.Projection, this.Variables) { Cache = cache };
+        => new(this.Document, this.OperationName, this.Id, this.OperationType, this.Projection, this.Variables) { Cache = cache };
 
     /// <summary>
     /// Binds values to the variables a generated document declares, under the id it is registered with.
     /// </summary>
     /// <param name="document">The document.</param>
+    /// <param name="operationName">The name the document declares the operation under.</param>
     /// <param name="id">The id the document is registered under as a persisted operation.</param>
     /// <param name="operationType">The operation the document is.</param>
     /// <param name="projection">The declaration's expression, which carries the query's parameters.</param>
@@ -109,16 +112,18 @@ public sealed class LinQLQuery<TRoot, TData>(
     /// </remarks>
     public static LinQLQuery<TRoot, TData> Bind(
         string document,
+        string operationName,
         string id,
         RootOperationType operationType,
         LambdaExpression projection,
         params (string Variable, object? Value)[] values)
-        => new(document, id, operationType, Project(projection), values.ToDictionary(x => x.Variable, x => FilterValue.Normalize(x.Value), StringComparer.Ordinal));
+        => new(document, operationName, id, operationType, Project(projection), values.ToDictionary(x => x.Variable, x => FilterValue.Normalize(x.Value), StringComparer.Ordinal));
 
     /// <summary>
     /// Binds values to the variables a generated document declares.
     /// </summary>
     /// <param name="document">The document.</param>
+    /// <param name="operationName">The name the document declares the operation under.</param>
     /// <param name="operationType">The operation the document is.</param>
     /// <param name="projection">The declaration's expression, which carries the query's parameters.</param>
     /// <param name="values">The value of each variable, by the name the document uses.</param>
@@ -129,15 +134,17 @@ public sealed class LinQLQuery<TRoot, TData>(
     /// </remarks>
     public static LinQLQuery<TRoot, TData> Bind(
         string document,
+        string operationName,
         RootOperationType operationType,
         LambdaExpression projection,
         params (string Variable, object? Value)[] values)
-        => Bind(document, PersistedQueryId.Compute(document), operationType, projection, values);
+        => Bind(document, operationName, PersistedQueryId.Compute(document), operationType, projection, values);
 
     /// <summary>
     /// Binds one value to the variable a generated document declares, under the id it is registered with.
     /// </summary>
     /// <param name="document">The document.</param>
+    /// <param name="operationName">The name the document declares the operation under.</param>
     /// <param name="id">The id the document is registered under as a persisted operation.</param>
     /// <param name="operationType">The operation the document is.</param>
     /// <param name="projection">The declaration's expression, which carries the query's parameters.</param>
@@ -145,16 +152,18 @@ public sealed class LinQLQuery<TRoot, TData>(
     /// <returns>The query.</returns>
     public static LinQLQuery<TRoot, TData> Bind(
         string document,
+        string operationName,
         string id,
         RootOperationType operationType,
         LambdaExpression projection,
         (string Variable, object? Value) value)
-        => Bind(document, id, operationType, projection, [value]);
+        => Bind(document, operationName, id, operationType, projection, [value]);
 
     /// <summary>
     /// Binds one value to the variable a generated document declares.
     /// </summary>
     /// <param name="document">The document.</param>
+    /// <param name="operationName">The name the document declares the operation under.</param>
     /// <param name="operationType">The operation the document is.</param>
     /// <param name="projection">The declaration's expression, which carries the query's parameters.</param>
     /// <param name="value">The variable's name and its value.</param>
@@ -165,34 +174,11 @@ public sealed class LinQLQuery<TRoot, TData>(
     /// </remarks>
     public static LinQLQuery<TRoot, TData> Bind(
         string document,
+        string operationName,
         RootOperationType operationType,
         LambdaExpression projection,
         (string Variable, object? Value) value)
-        => Bind(document, operationType, projection, [value]);
-
-    // Reads the name out of the document's opening, which is the operation type and then the name: '<query|mutation|
-    // subscription> <name>'. Nothing else in a document LinQL builds precedes it, and a document without a name
-    // has none for the server to resolve either.
-    private static string OperationNameOf(string document)
-    {
-        var index = document.IndexOf(' ');
-
-        while (index >= 0 && index < document.Length && char.IsWhiteSpace(document[index]))
-        {
-            index++;
-        }
-
-        var end = index;
-
-        while (end >= 0 && end < document.Length && !char.IsWhiteSpace(document[end]) && document[end] != '(' && document[end] != '{')
-        {
-            end++;
-        }
-
-        return index >= 0 && end > index
-            ? document.Substring(index, end - index)
-            : LinQLOptions.DefaultOperationName;
-    }
+        => Bind(document, operationName, operationType, projection, [value]);
 
     // Reduces a declared query's expression to the projection a response is read through.
     //

@@ -14,6 +14,7 @@ public class LinQLQueryTests
     {
         var query = LinQLQuery<DeclaredQueryRoot, string>.Bind(
             "query linql($var1: ID!) { __typename character(id: $var1) { __typename name } }",
+            "linql",
             RootOperationType.Query,
             Name,
             ("var1", "1"),
@@ -32,6 +33,7 @@ public class LinQLQueryTests
     {
         var query = LinQLQuery<DeclaredQueryRoot, object?>.Bind(
             "query linql($var1: SearchInput) { __typename }",
+            "linql",
             RootOperationType.Query,
             Whole,
             ("var1", new { Name = "widget" }));
@@ -42,17 +44,19 @@ public class LinQLQueryTests
     }
 
     [Fact]
-    public void TheOperationNameIsTheOneTheDocumentDeclares()
+    public void BindCarriesTheOperationNameTheBinderEmits()
     {
-        // Strawberry Shake finds the operation in the document by this name, so a query has to carry the name its
-        // document declares rather than a name of its own.
+        // Strawberry Shake finds the operation in the document by this name, so the binder passes the name the
+        // generator emitted beside the document rather than the query having to read it back out.
         LinQLQuery<DeclaredQueryRoot, string>.Bind(
             "query FilmById($var1: ID!) { __typename character(id: $var1) { __typename name } }",
+            "FilmById",
             RootOperationType.Query,
             Name).OperationName.Should().Be("FilmById");
 
         LinQLQuery<DeclaredQueryRoot, string>.Bind(
             "mutation Rename { __typename name }",
+            "Rename",
             RootOperationType.Mutation,
             Name).OperationName.Should().Be("Rename");
     }

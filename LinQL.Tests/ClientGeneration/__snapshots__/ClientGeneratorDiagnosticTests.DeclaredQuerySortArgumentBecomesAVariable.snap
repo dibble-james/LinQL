@@ -5,6 +5,7 @@ namespace Queries
     {
         public const string Document = "query Value($var1: [ProductSortInput!]) {\n  __typename\n  products(order: $var1) {\n    __typename\n    name\n  }\n}";
         public const string DocumentId = "b021778e1441bb2d4022723a85f4cdc46fa4a212e51736c194022bc6b01bd363";
-        public static global::LinQL.LinQLQuery<global::Filtering.Query, object?> Value(object? order) => global::LinQL.LinQLQuery<global::Filtering.Query, object?>.Bind(Document, DocumentId, global::LinQL.Description.RootOperationType.Query, global::Queries.Declarations.Value, ("var1", (object? )order));
+        public const string OperationName = "Value";
+        public static global::LinQL.LinQLQuery<global::Filtering.Query, object?> Value(object? order) => global::LinQL.LinQLQuery<global::Filtering.Query, object?>.Bind(Document, OperationName, DocumentId, global::LinQL.Description.RootOperationType.Query, global::Queries.Declarations.Value, ("var1", (object? )order));
     }
 }

@@ -63,6 +63,7 @@ public class QueryTests : IDisposable
     {
         var query = LinQLQuery<TestQuery, int>.Bind(
             "query linql { __typename number }",
+            "linql",
             RootOperationType.Query,
             Number);
 
