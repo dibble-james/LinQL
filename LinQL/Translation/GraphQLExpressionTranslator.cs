@@ -21,8 +21,27 @@ public static class GraphQLExpressionTranslator
     /// <returns>The request.</returns>
     public static LinqQLRequest<TRoot, TData> Translate<TRoot, TData>(GraphQLExpression<TRoot, TData> expression)
         where TRoot : RootType<TRoot>
+        => Translate(expression, LinQLOptions.DefaultOperationName);
+
+    /// <summary>
+    /// Extract a <see cref="LinqQLRequest{TRoot, TData}"/> from the given <paramref name="expression"/>.
+    /// </summary>
+    /// <typeparam name="TRoot">The root operation type.</typeparam>
+    /// <typeparam name="TData">The result type.</typeparam>
+    /// <param name="expression">The expression to translate.</param>
+    /// <param name="operationName">The GraphQL name the document declares its operation under.</param>
+    /// <returns>The request.</returns>
+    public static LinqQLRequest<TRoot, TData> Translate<TRoot, TData>(GraphQLExpression<TRoot, TData> expression, string operationName)
+        where TRoot : RootType<TRoot>
     {
-        var translator = new GraphQLExpressionTranslator<TRoot, TData>();
+        // The name is written straight into the document, so one that is not a GraphQL name would produce a
+        // document every server rejects, at a point far from the configuration that caused it.
+        if (!GraphQLName.IsValid(operationName))
+        {
+            throw new ArgumentException($"'{operationName}' is not a GraphQL name, so it cannot name an operation.", nameof(operationName));
+        }
+
+        var translator = new GraphQLExpressionTranslator<TRoot, TData>(operationName);
 
         var query = translator.Translate(expression);
 
@@ -30,7 +49,7 @@ public static class GraphQLExpressionTranslator
     }
 }
 
-internal class GraphQLExpressionTranslator<TRoot, TData> : ExpressionVisitor
+internal class GraphQLExpressionTranslator<TRoot, TData>(string operationName) : ExpressionVisitor
     where TRoot : RootType<TRoot>
 {
     private SelectionSetNode? root;
@@ -49,7 +68,7 @@ internal class GraphQLExpressionTranslator<TRoot, TData> : ExpressionVisitor
 
         var operation = new OperationDefinitionNode(
             location: null,
-            name: new NameNode("linql"),
+            name: new NameNode(operationName),
             description: null,
             operation: operationType,
             variableDefinitions: [.. query.Variables.Select(ToVariableDefinition)],

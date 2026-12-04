@@ -72,7 +72,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
             throw new NotSupportedException("Subscriptions must be consumed through Watch.");
         }
 
-        var operation = LinQLOperationRequest.Create(expression.RootOperation.Type, translated.Query, expression.Variables);
+        var operation = LinQLOperationRequest.Create(this.options.LinQL.OperationName, expression.RootOperation.Type, translated.Query, expression.Variables);
         var executor = this.CreateExecutor(expression.OriginalQuery, translated.Query);
 
         var result = await executor
@@ -108,7 +108,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
             throw new NotSupportedException("Subscriptions must be consumed through Watch.");
         }
 
-        var operation = LinQLOperationRequest.Create(query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
+        var operation = LinQLOperationRequest.Create(query.OperationName, query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
         var executor = this.CreateExecutor(query.Projection, query.Document, query.Cache);
 
         var result = await executor
@@ -133,7 +133,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
     {
         ObjectDisposedException.ThrowIf(this.disposed, this);
 
-        var operation = LinQLOperationRequest.Create(query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
+        var operation = LinQLOperationRequest.Create(query.OperationName, query.OperationType, query.Document, query.Variables, this.PersistedOperationId(query));
         var executor = this.CreateExecutor(query.Projection, query.Document, query.Cache);
 
         var results = executor.Watch(operation);
@@ -163,7 +163,7 @@ public sealed class StrawberryShakeLinQLClient : IDisposable
 
         var translated = request.ToRequest(this.options.LinQL);
         var expression = translated.Expression;
-        var operation = LinQLOperationRequest.Create(expression.RootOperation.Type, translated.Query, expression.Variables);
+        var operation = LinQLOperationRequest.Create(this.options.LinQL.OperationName, expression.RootOperation.Type, translated.Query, expression.Variables);
         var executor = this.CreateExecutor(expression.OriginalQuery, translated.Query);
 
         var results = executor.Watch(operation);

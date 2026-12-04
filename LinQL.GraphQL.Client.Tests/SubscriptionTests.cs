@@ -82,6 +82,7 @@ public class SubscriptionTests : IDisposable
 
         var query = LinQLQuery<TestSubscription, TestSubscription.NumberResult>.Bind(
             "subscription linql { numbers { __typename number } }",
+            "linql",
             RootOperationType.Subscription,
             Numbers);
 

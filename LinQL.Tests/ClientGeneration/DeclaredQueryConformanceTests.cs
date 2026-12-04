@@ -34,6 +34,10 @@ using Xunit;
 /// </remarks>
 public class DeclaredQueryConformanceTests
 {
+    // A declared query is named after its field, so the runtime path is given the same name and the whole
+    // document is compared rather than everything but its name.
+    private const string OperationName = "Declared";
+
     // The schema both paths are written against.
     private const string Sdl = """
         schema {
@@ -273,7 +277,7 @@ public class DeclaredQueryConformanceTests
         object?[]? values = null)
         where TRoot : RootType<TRoot>
     {
-        var request = TranslationProvider.ToRequest(runtime, new LinQLOptions());
+        var request = TranslationProvider.ToRequest(runtime, new LinQLOptions { OperationName = OperationName });
 
         var translation = Translate(declared, parameters, rootType);
 
@@ -322,6 +326,7 @@ public class DeclaredQueryConformanceTests
             bodyNode,
             ClientGenerator.CreateModel(Sdl, "Conformance", LinQLTypesAs.Class),
             rootType,
+            OperationName,
             DeclaredValues.ReadAll(bodyNode, semantics));
     }
 

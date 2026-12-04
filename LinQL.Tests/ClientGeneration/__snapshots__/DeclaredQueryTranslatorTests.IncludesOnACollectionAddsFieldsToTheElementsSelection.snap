@@ -1,4 +1,4 @@
-﻿query linql {
+﻿query Declared {
   __typename
   heroes {
     __typename

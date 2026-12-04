@@ -7,6 +7,31 @@ can be converted as demonstrated by [the `TranslationProviderTests`](https://git
 accross something that doesn't work, please raise an issue or a pull request with 
 a supporting test.
 
+### Naming the operation
+Every document declares its operation as `linql`, which is the name a server reports in its telemetry:
+```graphql
+query linql {
+  __typename
+  number
+}
+```
+
+Set `LinQLOptions.OperationName` to name it after the call instead, so one query can be told from another
+in the server's traces:
+```csharp
+var client = graph.WithLinQL(new LinQLOptions { OperationName = "GetNumber" });
+```
+```graphql
+query GetNumber {
+  __typename
+  number
+}
+```
+The name has to be a GraphQL name; anything else is rejected with `ArgumentException` when the query is
+translated. It applies to expressions translated when the query is sent. A declared query is named after its field
+instead, because its document is generated at build time: `Queries.FilmTitleById` sends `query FilmTitleById(…)`
+whatever the options say, and a field whose name is not a GraphQL name is `LINQLGEN21`.
+
 ### Field selection
 By default, if an expression terminates on a type, it will get all the scalar fields
 available on that type.  For example if you have a type like such:
@@ -418,13 +443,14 @@ It is applied to a field that is `static` and holds an `Expression<Func<TRoot, �
 #### What the generator emits
 
 A companion class in the declaration's namespace, named after the declaring type and field — `Queries` and
-`FilmTitleById` become `QueriesFilmTitleById` — holding the document as a constant and a binder named after
-the field:
+`FilmTitleById` become `QueriesFilmTitleById` — holding the document and the operation's name as constants, and
+a binder named after the field:
 
 ```csharp
 public static global::LinQL.LinQLQuery<global::StarWars.Types.Root, string?> FilmTitleById(string id)
     => global::LinQL.LinQLQuery<global::StarWars.Types.Root, string?>.Bind(
         Document,
+        OperationName,
         global::LinQL.Description.RootOperationType.Query,
         global::Queries.FilmTitleById,
         ("var1", (object?)id));
@@ -516,6 +542,7 @@ rebuilt when the query is sent, through `FilterValue`, rather than becoming vari
 public static global::LinQL.LinQLQuery<global::StarWars.Types.Root, Product[]> ExpensiveProducts(decimal min)
     => global::LinQL.LinQLQuery<…>.Bind(
         Document,
+        OperationName,
         global::LinQL.Description.RootOperationType.Query,
         global::Queries.ExpensiveProducts,
         ("var1", global::LinQL.Filters.FilterValue.Create()
@@ -570,13 +597,21 @@ reporting that a projection has to be an expression taking the field's type.
 | `LINQLGEN13` | the schema exists but does not generate the root type the expression uses |
 | `LINQLGEN14` | the member is not a static `Expression<Func<TRoot, TData>>` field |
 | `LINQLGEN15` | the field is not initialised with a lambda, so there is no expression source to read |
+| `LINQLGEN21` | the field's name is not a GraphQL name, so the document cannot be named after it |
 
 All are errors on the declaration. 08–11 are the translator's rules and match the runtime path's behaviour;
-12–15 happen before translation, when the declaration is matched to a schema and its source is read.
+12–15 and 21 happen before translation, when the declaration is matched to its schema and its source is read.
 
 The document is generated from the lambda's *source*, which is why `15` exists: a field built by a method —
 `= Build()` — cannot be translated, and reporting that is better than emitting nothing and leaving the call
 site to fail on a missing binder.
+
+#### Naming the operation
+
+The document is named after the field, so `QueriesFilmTitleById.FilmTitleById` sends
+`query FilmTitleById($var1: ID!) { … }` and a server's telemetry names the operation instead of reporting every
+LinQL call as the same one. The name is the field's, so renaming the field renames the operation — and the
+persisted id with it, because the id is the document's hash.
 
 #### Sending one
 
@@ -602,7 +637,8 @@ The generator emits the id beside the document, and one registry for the project
 ```csharp
 public static class QueriesFilmTitleById
 {
-    public const string Document = "query linql($var1: ID!) { … }";
+    public const string Document = "query FilmTitleById($var1: ID!) { … }";
+    public const string OperationName = "FilmTitleById";
     public const string DocumentId = "…";
 
     public static global::LinQL.LinQLQuery<…> FilmTitleById(string id) => …;

@@ -33,14 +33,16 @@ internal sealed class DeclaredQueryTranslator
 {
     private readonly SchemaModel model;
     private readonly IReadOnlyDictionary<int, DeclaredValue> declaredValues;
+    private readonly string operationName;
     private readonly List<Diagnostic> problems = [];
     private readonly List<VariableDefinitionNode> variables = [];
     private readonly List<DeclaredQueryBinding> bindings = [];
     private IReadOnlyList<string> values = [];
     private RootOperationType operation = RootOperationType.Query;
 
-    private DeclaredQueryTranslator(SchemaModel model, IReadOnlyList<DeclaredValueAt> values)
-        => (this.model, this.declaredValues) = (model, values.ToDictionary(x => x.Start, x => x.Value));
+    private DeclaredQueryTranslator(SchemaModel model, IReadOnlyList<DeclaredValueAt> values, string operationName)
+        => (this.model, this.declaredValues, this.operationName)
+            = (model, values.ToDictionary(x => x.Start, x => x.Value), operationName);
 
     /// <summary>
     /// Translates the body of a declared query.
@@ -48,6 +50,7 @@ internal sealed class DeclaredQueryTranslator
     /// <param name="lambda">The declaration's lambda.</param>
     /// <param name="model">The schema the declaration is bound to.</param>
     /// <param name="rootTypeName">The name of the schema's root type.</param>
+    /// <param name="operationName">The name the document declares the operation under.</param>
     /// <param name="values">The values the declaration writes, as the compiler saw them.</param>
     /// <returns>
     /// The document and the variables each parameter fills, or a null document when the lambda could not be
@@ -57,9 +60,10 @@ internal sealed class DeclaredQueryTranslator
         LambdaExpressionSyntax? lambda,
         SchemaModel model,
         string rootTypeName,
+        string operationName,
         IReadOnlyList<DeclaredValueAt> values)
     {
-        var translator = new DeclaredQueryTranslator(model, values);
+        var translator = new DeclaredQueryTranslator(model, values, operationName);
         var document = translator.TranslateQuery(lambda, rootTypeName);
 
         // A declaration with a reported problem has no document: emitting the part that could be translated
@@ -106,7 +110,7 @@ internal sealed class DeclaredQueryTranslator
         [
             new OperationDefinitionNode(
                 location: null,
-                name: new NameNode("linql"),
+                name: new NameNode(this.operationName),
                 description: null,
                 operation: DocumentOperation(this.operation),
                 variableDefinitions: this.variables,

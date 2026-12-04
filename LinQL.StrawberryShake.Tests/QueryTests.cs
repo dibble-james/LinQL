@@ -75,6 +75,24 @@ public class QueryTests
     }
 
     [Fact]
+    public async Task SendsTheConfiguredOperationName()
+    {
+        var connection = new StubConnection("""{"data":{"number":12345}}""");
+        var client = connection.WithLinQL(options => options.LinQL.OperationName = "GetNumber");
+
+        var result = await client.SendAsync((TestQuery q) => q.GetNumber(), cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Errors.Should().BeEmpty();
+        result.Data.Should().Be(12345);
+        result.Query.Should().StartWith("query GetNumber {");
+
+        var request = connection.Requests.Should().ContainSingle().Subject;
+
+        request.Name.Should().Be("GetNumber");
+        Encoding.UTF8.GetString(request.Document.Body).Should().StartWith("query GetNumber {");
+    }
+
+    [Fact]
     public async Task SendDeclaredQuery()
     {
         var connection = new StubConnection("""{"data":{"number":12345}}""");
@@ -82,6 +100,7 @@ public class QueryTests
 
         var query = LinQLQuery<TestQuery, int>.Bind(
             "query linql { __typename number }",
+            "linql",
             RootOperationType.Query,
             Number);
 
@@ -107,6 +126,7 @@ public class QueryTests
 
         var query = LinQLQuery<TestQuery, int>.Bind(
             "query linql { __typename number }",
+            "linql",
             RootOperationType.Query,
             Number);
 
@@ -128,6 +148,7 @@ public class QueryTests
         // root alone and the argument the body passes through no longer reaches it.
         var query = LinQLQuery<TestQuery, TestObject>.Bind(
             "query linql($var1: String!) { __typename echoOperation(toEcho: $var1) { __typename echo } }",
+            "linql",
             RootOperationType.Query,
             Echo,
             ("var1", "hello"));
@@ -149,6 +170,7 @@ public class QueryTests
 
         var query = LinQLQuery<TestQuery, TestFilm>.Bind(
             "query linql($var1: ID!) { __typename film(id: $var1) { __typename title episode } }",
+            "linql",
             RootOperationType.Query,
             Film,
             ("var1", "1"));
@@ -274,6 +296,7 @@ public class QueryTests
 
     private static LinQLQuery<TestSubscription, int> DeclaredCounter() => LinQLQuery<TestSubscription, int>.Bind(
         "subscription linql { counter }",
+        "linql",
         RootOperationType.Subscription,
         Counter);
 

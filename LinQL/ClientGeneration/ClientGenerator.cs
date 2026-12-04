@@ -240,7 +240,15 @@ public class ClientGenerator : IIncrementalGenerator
                 models[query.ClientNamespace] = model;
             }
 
-            var translation = DeclaredQueryTranslator.Translate(query.Body, model, rootType, query.Values);
+            // The document is named after the declaration, so a server's telemetry names the operation. A C#
+            // identifier is not always a name a document can carry, so it is checked before it is written.
+            if (!GraphQLName.IsValid(query.FieldName))
+            {
+                output.ReportDiagnostic(Diagnostic.Create(DeclaredQueryDiagnostics.NotAGraphQLName, query.Location, query.FieldName));
+                continue;
+            }
+
+            var translation = DeclaredQueryTranslator.Translate(query.Body, model, rootType, query.FieldName, query.Values);
 
             foreach (var problem in translation.Problems)
             {
@@ -310,6 +318,14 @@ public class ClientGenerator : IIncrementalGenerator
                             .WithInitializer(EqualsValueClause(ParseExpression(SymbolDisplay.FormatLiteral(text, quote: true))))))
             .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ConstKeyword));
 
+        // The name the document declares, emitted beside it so the binder passes the name the document carries.
+        var operationNameField = FieldDeclaration(
+                VariableDeclaration(PredefinedType(Token(SyntaxKind.StringKeyword)))
+                    .AddVariables(
+                        VariableDeclarator(Identifier("OperationName"))
+                            .WithInitializer(EqualsValueClause(ParseExpression(SymbolDisplay.FormatLiteral(query.FieldName, quote: true))))))
+            .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ConstKeyword));
+
         var idField = FieldDeclaration(
                 VariableDeclaration(PredefinedType(Token(SyntaxKind.StringKeyword)))
                     .AddVariables(
@@ -328,7 +344,7 @@ public class ClientGenerator : IIncrementalGenerator
 
         var members = ClassDeclaration(Identifier(name))
             .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.StaticKeyword))
-            .AddMembers(documentField, idField, binder);
+            .AddMembers(documentField, operationNameField, idField, binder);
 
         MemberDeclarationSyntax emitted = query.Namespace is null
             ? members
@@ -455,6 +471,7 @@ public class ClientGenerator : IIncrementalGenerator
         List<ArgumentSyntax> arguments =
         [
             Argument(IdentifierName("Document")),
+            Argument(IdentifierName("OperationName")),
             Argument(IdentifierName("DocumentId")),
             Argument(ParseExpression($"global::LinQL.Description.RootOperationType.{translation.Operation}")),
             Argument(ParseExpression(Projection(query))),

@@ -176,7 +176,7 @@ field. Calling it reads like any other method:
 ```csharp
 var title = await client.SendAsync(QueriesFilmTitleById.FilmTitleById("1"));
 
-// query linql($var1: ID!) {
+// query FilmTitleById($var1: ID!) {
 //   __typename
 //   film(id: $var1) {
 //     __typename

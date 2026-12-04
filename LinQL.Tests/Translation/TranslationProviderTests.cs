@@ -15,6 +15,30 @@ public partial class TranslationProviderTests
         Snapshot.Match(request.Query);
     }
 
+    [Fact]
+    public void OperationNameComesFromTheOptions()
+    {
+        var request = TranslationProvider.ToRequest<ScalarOnRootType, object>(
+            x => x.GetNumber(),
+            new LinQLOptions { OperationName = "GetNumber" });
+
+        request.Query.Should().StartWith("query GetNumber {");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("get film")]
+    [InlineData("2films")]
+    [InlineData("get-film")]
+    public void OperationNameHasToBeAGraphQLName(string name)
+    {
+        var translate = () => TranslationProvider.ToRequest<ScalarOnRootType, object>(
+            x => x.GetNumber(),
+            new LinQLOptions { OperationName = name });
+
+        translate.Should().Throw<ArgumentException>();
+    }
+
     private sealed record Projection(int Number, string? Text);
 
     private sealed record NestedProjection(float Float, Projection Projection);

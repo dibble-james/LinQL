@@ -8,28 +8,27 @@ using LinQL.Expressions;
 internal static class LinQLOperationRequest
 {
     /// <summary>
-    /// The operation name the LinQL translator declares on every document.
-    /// </summary>
-    public const string OperationName = "linql";
-
-    /// <summary>
     /// Creates an <see cref="OperationRequest"/> for a translated LinQL query.
     /// </summary>
+    /// <param name="name">The operation name the translated query declares.</param>
     /// <param name="operationType">The root operation type.</param>
     /// <param name="query">The translated query.</param>
     /// <param name="variables">The variables discovered while translating.</param>
     /// <returns>The operation request.</returns>
     public static OperationRequest Create(
+        string name,
         RootOperationType operationType,
         string query,
         IReadOnlyCollection<Variable> variables) => Create(
+            name,
             operationType,
             query,
             variables.ToDictionary(variable => variable.Name, variable => variable.Value));
 
     /// <summary>
-    /// Creates an <see cref="OperationRequest"/> for a declared query's document.
+    /// Creates an <see cref="OperationRequest"/> for a query's document.
     /// </summary>
+    /// <param name="name">The GraphQL name the document declares its operation under.</param>
     /// <param name="operationType">The root operation type.</param>
     /// <param name="query">The document generated at build time.</param>
     /// <param name="variables">The values the document's variables are bound to.</param>
@@ -42,6 +41,7 @@ internal static class LinQLOperationRequest
     /// persisted operation is executed against a server that already holds the document.
     /// </remarks>
     public static OperationRequest Create(
+        string name,
         RootOperationType operationType,
         string query,
         IReadOnlyDictionary<string, object?> variables,
@@ -51,7 +51,7 @@ internal static class LinQLOperationRequest
         var values = variables.Count == 0 ? null : variables;
 
         return id is null
-            ? new OperationRequest(OperationName, document, values)
-            : new OperationRequest(id, OperationName, document, values);
+            ? new OperationRequest(name, document, values)
+            : new OperationRequest(id, name, document, values);
     }
 }

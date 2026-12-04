@@ -1,4 +1,4 @@
-﻿query linql($var1: SortEnumType) {
+﻿query Declared($var1: SortEnumType) {
   __typename
   products(order: [{ name: $var1 }]) {
     __typename

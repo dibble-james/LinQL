@@ -1,4 +1,4 @@
-﻿query linql {
+﻿query Declared {
   __typename
   search(where: { name: "hero", friends: [{ name: "other" }] }) {
     __typename

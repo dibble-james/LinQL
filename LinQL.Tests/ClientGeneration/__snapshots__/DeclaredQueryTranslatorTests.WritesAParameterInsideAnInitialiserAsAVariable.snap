@@ -1,4 +1,4 @@
-﻿query linql($var1: String) {
+﻿query Declared($var1: String) {
   __typename
   search(where: { name: $var1 }) {
     __typename
