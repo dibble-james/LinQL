@@ -86,5 +86,5 @@ public class GraphQLExpression<TRoot, TData> : TypeFieldExpression, IRootExpress
     public override string ToString() => this.queryValue.Value;
 
     private Lazy<string> ToStringInternal()
-        => new(() => new GraphQLExpressionTranslator<TRoot, TData>().Translate(this));
+        => new(() => new GraphQLExpressionTranslator<TRoot, TData>(this.options.OperationName).Translate(this));
 }

@@ -23,7 +23,7 @@ public static class TranslationProvider
     {
         var expression = ExpressionTranslator.Translate(query, options);
 
-        var request = GraphQLExpressionTranslator.Translate(expression);
+        var request = GraphQLExpressionTranslator.Translate(expression, options.OperationName);
 
         return request;
     }

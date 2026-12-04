@@ -7,6 +7,30 @@ can be converted as demonstrated by [the `TranslationProviderTests`](https://git
 accross something that doesn't work, please raise an issue or a pull request with 
 a supporting test.
 
+### Naming the operation
+Every document declares its operation as `linql`, which is the name a server reports in its telemetry:
+```graphql
+query linql {
+  __typename
+  number
+}
+```
+
+Set `LinQLOptions.OperationName` to name it after the call instead, so one query can be told from another
+in the server's traces:
+```csharp
+var client = graph.WithLinQL(new LinQLOptions { OperationName = "GetNumber" });
+```
+```graphql
+query GetNumber {
+  __typename
+  number
+}
+```
+The name has to be a GraphQL name; anything else is rejected with `ArgumentException` when the query is
+translated. It applies to expressions translated when the query is sent — a declared query keeps `linql`, because its document, and
+the id it is registered under, is generated at build time.
+
 ### Field selection
 By default, if an expression terminates on a type, it will get all the scalar fields
 available on that type.  For example if you have a type like such:

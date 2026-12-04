@@ -13,6 +13,10 @@ public class LinQLOptionsTests
     }
 
     [Fact]
+    public void OperationNameDefaultsToLinql()
+        => new LinQLOptions().OperationName.Should().Be("linql");
+
+    [Fact]
     public void ScalarsAreNotSharedBetweenInstances()
     {
         var configured = new LinQLOptions();

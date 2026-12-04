@@ -75,6 +75,24 @@ public class QueryTests
     }
 
     [Fact]
+    public async Task SendsTheConfiguredOperationName()
+    {
+        var connection = new StubConnection("""{"data":{"number":12345}}""");
+        var client = connection.WithLinQL(options => options.LinQL.OperationName = "GetNumber");
+
+        var result = await client.SendAsync((TestQuery q) => q.GetNumber(), cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Errors.Should().BeEmpty();
+        result.Data.Should().Be(12345);
+        result.Query.Should().StartWith("query GetNumber {");
+
+        var request = connection.Requests.Should().ContainSingle().Subject;
+
+        request.Name.Should().Be("GetNumber");
+        Encoding.UTF8.GetString(request.Document.Body).Should().StartWith("query GetNumber {");
+    }
+
+    [Fact]
     public async Task SendDeclaredQuery()
     {
         var connection = new StubConnection("""{"data":{"number":12345}}""");
