@@ -137,6 +137,44 @@ public class FilterTests : IDisposable
         result.Data.Select(r => r.Id).Should().BeEquivalentTo(BananaId);
     }
 
+    [Fact]
+    public async Task GeneratedBinderIsSentThroughSendAsync()
+    {
+        var query = DeclaredQueriesFeaturedByName.FeaturedByName("app", 3);
+
+        query.Document.Should().Be(
+            """
+            query FeaturedByName($var1: Int!, $var2: ProductFilterInput) {
+              __typename
+              featured(first: $var1, where: $var2) {
+                __typename
+                name
+              }
+            }
+            """);
+
+        query.Variables["var1"].Should().Be(3);
+
+        var filter = query.Variables["var2"].Should().BeAssignableTo<IReadOnlyDictionary<string, object?>>().Subject;
+        var name = filter["name"].Should().BeAssignableTo<IReadOnlyDictionary<string, object?>>().Subject;
+
+        name["ncontains"].Should().Be("app");
+
+        // The server takes first rows before filtering, so the two sends only differ if the plain argument arrived.
+        var all = await this.client.SendAsync(query, TestContext.Current.CancellationToken);
+
+        var firstTwo = await this.client.SendAsync(
+            DeclaredQueriesFeaturedByName.FeaturedByName("app", 2),
+            TestContext.Current.CancellationToken);
+
+        all.Errors.Should().BeNull();
+        all.Document.Should().Be(query.Document);
+        all.Data.Should().Equal("banana", "cherry");
+
+        firstTwo.Errors.Should().BeNull();
+        firstTwo.Data.Should().Equal("banana");
+    }
+
     public void Dispose()
     {
         GC.SuppressFinalize(this);
